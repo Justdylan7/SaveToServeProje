@@ -1,0 +1,289 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container-fluid mt-4">
+    <div class="row">
+        
+        <div class="col-lg-4 mb-4">
+            <div class="card shadow border-0 rounded-4">
+                <div class="card-header bg-success text-white py-3 rounded-top-4">
+                    <h5 class="mb-0 fw-bold"><i class="bi bi-plus-circle me-2"></i>Yeni Ürün Ekle</h5>
+                </div>
+                <div class="card-body p-4">
+                    
+                    {% if message %}
+                        <div class="alert alert-{{ msg_type }} text-center shadow-sm" role="alert">
+                            {{ message }}
+                        </div>
+                    {% endif %}
+
+                    <form method="post" action="/add-item">
+                        <div class="form-floating mb-3">
+                            <input type="text" class="form-control" id="yemekAdi" name="yemek_adi" placeholder="Örn: Günün Çorbası" required>
+                            <label for="yemekAdi">Yemek Adı</label>
+                        </div>
+
+                        <div class="row g-2 mb-3">
+                            <div class="col-6">
+                                <div class="form-floating">
+                                    <input type="number" step="0.5" class="form-control" id="eskiFiyat" name="eski_fiyat" placeholder="Eski Fiyat" required>
+                                    <label for="eskiFiyat">Normal (₺)</label>
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <div class="form-floating">
+                                    <input type="number" step="0.5" class="form-control border-success" id="yeniFiyat" name="yeni_fiyat" placeholder="İndirimli Fiyat" required>
+                                    <label for="yeniFiyat" class="text-success fw-bold">İndirimli (₺)</label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="quantity" class="form-label fw-bold small text-muted">Stok Adedi</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light"><i class="bi bi-box-seam"></i></span>
+                                <input type="number" class="form-control" id="quantity" name="quantity" placeholder="Örn: 20" required min="1">
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label text-muted small">Yemek Görseli (URL)</label>
+                            <input type="text" class="form-control form-control-sm" name="resim_url" placeholder="https://..." value="https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=500">
+                        </div>
+
+                        <div class="d-grid gap-2 mt-4">
+                            <button class="btn btn-success fw-bold py-2" type="submit">İlanı Yayınla</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-8">
+            <div class="card shadow border-0 rounded-4">
+                <div class="card-header bg-dark text-white py-3 rounded-top-4 d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0 fw-bold"><i class="bi bi-list-check me-2"></i>Mevcut Menü</h5>
+                    <span class="badge bg-secondary">{{ ilanlar|length }} Ürün</span>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th scope="col" class="ps-4">Ürün</th>
+                                    <th scope="col">Fiyatlar</th>
+                                    <th scope="col">Stok</th>
+                                    <th scope="col">Durum</th>
+                                    <th scope="col" class="text-end pe-4">İşlemler</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for ilan in ilanlar %}
+                                <tr>
+                                    <td class="ps-4">
+                                        <div class="d-flex align-items-center">
+                                            <img src="{{ ilan.resim_url }}" class="rounded me-3" style="width: 50px; height: 50px; object-fit: cover;" onerror="this.src='https://placehold.co/50x50'">
+                                            <span class="fw-bold text-dark">{{ ilan.yemek_adi }}</span>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <div class="d-flex flex-column">
+                                            <span class="text-decoration-line-through text-muted small">{{ ilan.eski_fiyat }} ₺</span>
+                                            <span class="fw-bold text-success">{{ ilan.yeni_fiyat }} ₺</span>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        {% if ilan.current_quantity and ilan.current_quantity > 0 %}
+                                            <span class="badge bg-info text-dark">{{ ilan.current_quantity }} Adet</span>
+                                        {% else %}
+                                            <span class="badge bg-danger">Tükendi</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if ilan.aktif %}
+                                            <span class="badge bg-success"><i class="bi bi-check-circle"></i> Satışta</span>
+                                        {% else %}
+                                            <span class="badge bg-secondary"><i class="bi bi-pause-circle"></i> Pasif</span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="text-end pe-4">
+                                        <button onclick="duzenleModalAc({{ ilan.id }}, '{{ ilan.yemek_adi }}', {{ ilan.yeni_fiyat }}, {{ ilan.current_quantity }})" 
+                                                class="btn btn-warning btn-sm text-dark me-1" title="Düzenle">
+                                            <i class="bi bi-pencil-square"></i>
+                                        </button>
+                                        
+                                        <button onclick="ilanSil({{ ilan.id }})" class="btn btn-danger btn-sm" title="Sil">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </td>
+                                </tr>
+                                {% else %}
+                                <tr>
+                                    <td colspan="5" class="text-center py-5 text-muted">
+                                        <i class="bi bi-basket display-4 d-block mb-3"></i>
+                                        Henüz eklenmiş bir ürün yok. Soldaki formu kullanarak ekleyin.
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="editModal" tabindex="-1">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title fw-bold">Ürün Düzenle</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <input type="hidden" id="editId">
+          
+          <div class="mb-3">
+              <label class="form-label text-muted">Yemek Adı</label>
+              <input type="text" class="form-control bg-light" id="editAd" disabled> 
+              <div class="form-text">Ürün adı değiştirilemez. Silip yeniden ekleyiniz.</div>
+          </div>
+          
+          <div class="row">
+              <div class="col-6 mb-3">
+                  <label class="form-label fw-bold">Yeni Fiyat (₺)</label>
+                  <input type="number" step="0.5" class="form-control" id="editFiyat">
+              </div>
+              <div class="col-6 mb-3">
+                  <label class="form-label fw-bold">Güncel Stok</label>
+                  <input type="number" class="form-control" id="editStok">
+              </div>
+          </div>
+  
+          <div class="form-check form-switch p-3 border rounded bg-light">
+              <input class="form-check-input" type="checkbox" id="editAktif" checked>
+              <label class="form-check-label fw-bold" for="editAktif">Ürün Satışta (Aktif)</label>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">İptal</button>
+          <button type="button" class="btn btn-primary" onclick="urunuKaydet()">Değişiklikleri Kaydet</button>
+        </div>
+      </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+<script>
+    document.querySelector('form').addEventListener('submit', function(event) {
+    const eski = parseFloat(document.getElementById('eskiFiyat').value);
+    const yeni = parseFloat(document.getElementById('yeniFiyat').value);
+
+    if (yeni >= eski) {
+        event.preventDefault(); // Göndermeyi durdur
+        Swal.fire({
+            icon: 'error',
+            title: 'Düzeltiniz!',
+            text: 'İndirimli fiyat, normal fiyattan büyük veya eşit olamaz.'
+        });
+    }
+});
+    // --- 1. DÜZENLEME İŞLEMLERİ ---
+    let editModal;
+    
+    document.addEventListener('DOMContentLoaded', function() {
+        // Modalı tanımla
+        const modalEl = document.getElementById('editModal');
+        if (modalEl) {
+            editModal = new bootstrap.Modal(modalEl);
+        }
+    });
+
+    function duzenleModalAc(id, ad, fiyat, stok) {
+        document.getElementById('editId').value = id;
+        document.getElementById('editAd').value = ad;
+        document.getElementById('editFiyat').value = fiyat;
+        document.getElementById('editStok').value = stok;
+        editModal.show();
+    }
+
+    async function urunuKaydet() {
+        const id = document.getElementById('editId').value;
+        const fiyat = parseFloat(document.getElementById('editFiyat').value);
+        const stok = document.getElementById('editStok').value;
+        const aktif = document.getElementById('editAktif').checked;
+
+        try {
+            const response = await fetch(`/api/ilan/guncelle/${id}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    fiyat: parseFloat(fiyat),
+                    stok: parseInt(stok),
+                    aktif: aktif
+                })
+            });
+            
+            const result = await response.json();
+            
+            if (result.status === 'success') {
+                Swal.fire({
+                    title: 'Güncellendi!',
+                    text: 'Ürün bilgileri başarıyla değiştirildi.',
+                    icon: 'success',
+                    timer: 1500,
+                    showConfirmButton: false
+                }).then(() => {
+                    location.reload();
+                });
+            } else {
+                Swal.fire('Hata', result.message, 'error');
+            }
+        } catch (error) {
+            console.error('Hata:', error);
+            Swal.fire('Hata', 'Sunucu hatası oluştu.', 'error');
+        }
+    }
+
+    // --- 2. SİLME İŞLEMLERİ ---
+    function ilanSil(id) {
+        Swal.fire({
+            title: 'Silmek istediğine emin misin?',
+            text: "Bu işlem geri alınamaz!",
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#dc3545', // Kırmızı
+            cancelButtonColor: '#6c757d', // Gri
+            confirmButtonText: 'Evet, Sil!',
+            cancelButtonText: 'Vazgeç'
+        }).then((result) => {
+            if (result.isConfirmed) {
+                fetch(`/api/ilan/sil/${id}`, {
+                    method: 'DELETE'
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.status === 'success') {
+                        Swal.fire(
+                            'Silindi!',
+                            'Ürün menüden kaldırıldı.',
+                            'success'
+                        ).then(() => {
+                            location.reload();
+                        });
+                    } else {
+                        Swal.fire('Hata', data.message, 'error');
+                    }
+                })
+                .catch(error => {
+                    console.error('Hata:', error);
+                    Swal.fire('Hata', 'Sunucu ile iletişim kurulamadı.', 'error');
+                });
+            }
+        });
+    }
+</script>
+
+{% endblock %}

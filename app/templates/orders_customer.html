@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="d-flex align-items-center mb-4">
+        <a href="/profile" class="btn btn-outline-secondary me-3 rounded-circle">
+            <i class="bi bi-arrow-left"></i>
+        </a>
+        <h2 class="fw-bold text-success mb-0"><i class="bi bi-clock-history me-2"></i>Sipariş Geçmişim</h2>
+    </div>
+
+    {% if orders|length == 0 %}
+        <div class="text-center py-5 bg-white rounded-4 shadow-sm border">
+            <i class="bi bi-receipt-cutoff fs-1 text-muted opacity-50"></i>
+            <h4 class="mt-3 fw-bold text-muted">Henüz sipariş vermediniz.</h4>
+            <p class="text-muted">Lezzetli yemekleri kaçırmayın!</p>
+            <a href="/" class="btn btn-success rounded-pill px-4 mt-2">Hemen Keşfet</a>
+        </div>
+    {% else %}
+        
+        <div class="row g-4">
+            {% for siparis in orders %}
+            <div class="col-12">
+                <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+                    
+                    <div class="card-header bg-light border-0 py-3 d-flex justify-content-between align-items-center">
+                        <div>
+                            <span class="fw-bold text-dark fs-5">Sipariş #{{ siparis.id }}</span>
+                            <div class="text-muted small">
+                                <i class="bi bi-calendar3 me-1"></i>
+                                {{ siparis.created_at.strftime('%d.%m.%Y %H:%M') }}
+                            </div>
+                        </div>
+                        
+                        {% if siparis.status == 'Hazırlanıyor' %}
+                            <span class="badge bg-warning text-dark px-3 py-2 rounded-pill">
+                                <i class="bi bi-hourglass-split me-1"></i> Hazırlanıyor
+                            </span>
+                        {% else %}
+                            <span class="badge bg-success px-3 py-2 rounded-pill">
+                                <i class="bi bi-check-circle me-1"></i> Tamamlandı
+                            </span>
+                        {% endif %}
+                    </div>
+
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-8">
+                                {% for urun in siparis.items %}
+                                <div class="d-flex align-items-center mb-3 pb-3 border-bottom border-light">
+                                    <img src="{{ urun.resim_url or 'https://via.placeholder.com/60' }}" 
+                                         class="rounded-3 me-3 shadow-sm" 
+                                         width="60" height="60" 
+                                         style="object-fit: cover;">
+                                    
+                                    <div>
+                                        <h6 class="mb-0 fw-bold">{{ urun.yemek_adi }}</h6>
+                                        <small class="text-muted">{{ urun.restoran_adi }}</small>
+                                        <div class="small mt-1">
+                                            <span class="badge bg-light text-dark border">{{ urun.adet }} Adet</span>
+                                            <span class="text-success fw-bold ms-2">{{ urun.fiyat }} ₺</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                {% endfor %}
+                            </div>
+
+                            <div class="col-md-4 d-flex flex-column justify-content-center align-items-md-end border-start-md ps-md-4">
+                                <div class="text-muted small mb-1">Toplam Tutar</div>
+                                <div class="fs-3 fw-bold text-success mb-3">{{ siparis.total_price }} ₺</div>
+                                
+                                <button class="btn btn-outline-secondary btn-sm w-100 disabled">
+                                    <i class="bi bi-arrow-repeat me-1"></i> Tekrarla (Yakında)
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

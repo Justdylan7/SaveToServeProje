@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container mt-5">
+    <h2 class="mb-4 text-center">📊 Yönetici Veritabanı Analiz Raporu</h2>
+    <div class="alert alert-info">
+        <i class="bi bi-info-circle"></i> Bu sayfadaki veriler <strong>Saf SQL (Raw SQL)</strong> sorguları ile veritabanından çekilmektedir.
+    </div>
+
+    <div class="card mb-4 shadow-sm">
+        <div class="card-header bg-dark text-white">1. En Çok Kazanan Restoranlar (JOIN & GROUP BY)</div>
+        <div class="card-body">
+            <table class="table table-striped">
+                <thead><tr><th>Restoran</th><th>Sipariş Adedi</th><th>Ciro (TL)</th></tr></thead>
+                <tbody>
+                    {% for row in data['restoran_performans'] %}
+                    <tr>
+                        <td>{{ row.company_name }}</td>
+                        <td>{{ row.siparis_sayisi }}</td>
+                        <td>{{ row.toplam_ciro }} ₺</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="card mb-4 shadow-sm">
+        <div class="card-header bg-warning text-dark">2. Ortalama Üzeri Fiyatlı İlanlar (SUBQUERY)</div>
+        <div class="card-body">
+            <ul class="list-group">
+                {% for row in data['pahali_urunler'] %}
+                <li class="list-group-item d-flex justify-content-between align-items-center">
+                    {{ row.title }}
+                    <span class="badge bg-primary rounded-pill">{{ row.discounted_price }} ₺</span>
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+
+    <div class="card mb-4 shadow-sm">
+        <div class="card-header bg-danger text-white">3. Hiç Sipariş Vermeyen Müşteriler (LEFT JOIN)</div>
+        <div class="card-body">
+            <table class="table table-hover">
+                <thead><tr><th>Ad Soyad</th><th>Email</th></tr></thead>
+                <tbody>
+                    {% for row in data['pasif_musteriler'] %}
+                    <tr>
+                        <td>{{ row.first_name }} {{ row.last_name }}</td>
+                        <td>{{ row.email }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+{% endblock %}

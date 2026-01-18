@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row justify-content-center mt-5">
+    <div class="col-md-6 col-lg-4">
+        <div class="card shadow-lg border-0 rounded-lg mt-5">
+            <div class="card-header bg-success text-white text-center">
+                <h3 class="fw-light my-4">Giriş Yap</h3>
+            </div>
+            <div class="card-body">
+                
+                {% if error_message %}
+                    <div class="alert alert-danger text-center" role="alert">
+                        {{ error_message }}
+                    </div>
+                {% endif %}
+                <form method="post" action="/login"> 
+                    <div class="form-floating mb-3">
+                        <input class="form-control" id="inputEmail" type="email" name="email" placeholder="E-posta Adresi" required />
+                        <label for="inputEmail">E-posta Adresi</label>
+                    </div>
+                    <div class="form-floating mb-3">
+                        <input class="form-control" id="inputPassword" type="password" name="password" placeholder="Şifre" required />
+                        <label for="inputPassword">Şifre</label>
+                    </div>
+                    
+                    <div class="d-flex align-items-center justify-content-between mt-4 mb-0">
+                        <a class="small text-success" href="/forgot-password">Şifremi Unuttum?</a>
+                        <button class="btn btn-success" type="submit">Giriş Yap</button>
+                    </div>
+                </form>
+            </div>
+            <div class="card-footer text-center py-3">
+                <div class="small">
+                    Hesabın yok mu? <a href="/register" class="text-success">Hemen Kayıt Ol!</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

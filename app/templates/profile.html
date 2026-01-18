@@ -1,0 +1,152 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row">
+    
+    <div class="col-md-4 mb-4">
+        <div class="card shadow-sm border-0 rounded-4 text-center p-4">
+            <div class="mb-3 mx-auto bg-success text-white rounded-circle d-flex align-items-center justify-content-center" style="width: 100px; height: 100px; font-size: 2.5rem;">
+                {{ user.username[0]|upper }}
+            </div>
+            
+            <h4 class="fw-bold">{{ user.username }}</h4>
+            <p class="text-muted">{{ user.email }}</p>
+            
+            {% if user.is_restaurant %}
+                <span class="badge bg-warning text-dark px-3 py-2 rounded-pill mb-3">Restoran Hesabı</span>
+            {% else %}
+                <span class="badge bg-info text-dark px-3 py-2 rounded-pill mb-3">Müşteri Hesabı</span>
+            {% endif %}
+
+            <hr class="my-4">
+            
+            <div class="d-grid gap-2">
+                <a href="/logout" class="btn btn-outline-danger">
+                    <i class="bi bi-box-arrow-right me-2"></i>Çıkış Yap
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-8">
+        
+        {% if user.is_restaurant %}
+            <div class="card shadow-sm border-0 rounded-4">
+                <div class="card-header bg-white border-0 py-3 d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0 fw-bold text-success">🍽️ Yayındaki İlanlarım</h5>
+                    <a href="/add-item" class="btn btn-success btn-sm rounded-pill px-3">
+                        <i class="bi bi-plus-lg me-1"></i> Yeni Ekle
+                    </a>
+                </div>
+                <div class="card-body p-0">
+                    {% if ilanlar|length == 0 %}
+                        <div class="text-center py-5">
+                            <p class="text-muted">Henüz hiç ilan eklemediniz.</p>
+                            <a href="/add-item" class="btn btn-outline-success btn-sm">İlk İlanını Ekle</a>
+                        </div>
+                    {% else %}
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle mb-0">
+                                <thead class="bg-light">
+                                    <tr>
+                                        <th class="ps-4">Yemek</th>
+                                        <th>Fiyat</th>
+                                        <th>Durum</th>
+                                        <th class="text-end pe-4">İşlem</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for ilan in ilanlar %}
+                                    <tr id="ilan-satir-{{ ilan.id }}">
+                                        <td class="ps-4">
+                                            <div class="fw-bold">{{ ilan.yemek_adi }}</div>
+                                            <small class="text-muted">{{ ilan.created_at.strftime('%d.%m.%Y') if ilan.created_at else '' }}</small>
+                                        </td>
+                                        <td>
+                                            <span class="text-decoration-line-through text-danger small">{{ ilan.eski_fiyat }}₺</span>
+                                            <br>
+                                            <span class="fw-bold text-success">{{ ilan.yeni_fiyat }}₺</span>
+                                        </td>
+                                        <td>
+                                            <span class="badge bg-success bg-opacity-10 text-success">Yayında</span>
+                                        </td>
+                                        <td class="text-end pe-4">
+                                            <button onclick="ilaniSil({{ ilan.id }})" class="btn btn-outline-danger btn-sm rounded-circle" title="İlanı Sil">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        
+        {% else %}
+            
+            <div class="card shadow-sm border-0 rounded-4 mb-4">
+                <div class="card-header bg-white border-0 py-3">
+                    <h5 class="mb-0 fw-bold"><i class="bi bi-geo-alt me-2"></i>Teslimat Bilgileri</h5>
+                </div>
+                <div class="card-body">
+                    <form action="/profile/update" method="post">
+                        <div class="mb-3">
+                            <label class="form-label text-muted">Telefon Numarası</label>
+                            <input type="text" name="phone" class="form-control" value="{{ user.phone or '' }}" placeholder="05XX XXX XX XX">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label text-muted">Açık Adres</label>
+                            <textarea name="address" class="form-control" rows="3" placeholder="Mahalle, Sokak, Apt No...">{{ user.address or '' }}</textarea>
+                        </div>
+                        <div class="text-end">
+                            <button type="submit" class="btn btn-success">Bilgileri Güncelle</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <div class="card shadow-sm border-0 rounded-4 bg-light">
+                <div class="card-body d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="fw-bold mb-1">📦 Önceki Siparişlerin</h6>
+                        <p class="text-muted small mb-0">Verdiğin tüm siparişleri buradan inceleyebilirsin.</p>
+                    </div>
+                    <a href="/orders" class="btn btn-outline-success">
+                        Geçmişi Gör <i class="bi bi-arrow-right ms-1"></i>
+                    </a>
+                </div>
+            </div>
+
+        {% endif %}
+
+    </div>
+</div>
+
+<script>
+    async function ilaniSil(id) {
+        if (!confirm("Bu ilanı yayından kaldırmak ve silmek istediğinize emin misiniz?")) {
+            return;
+        }
+
+        try {
+            // DİKKAT: Burada backtick (`) işareti kullanıldı. Tek tırnak (') değil.
+            const response = await fetch(`/api/ilan/sil/${id}`, { method: 'DELETE' });
+
+            if (response.ok) {
+                // Burada da backtick kullanıldı
+                const satir = document.getElementById(`ilan-satir-${id}`);
+                if (satir) satir.remove();
+                
+                alert("İlan başarıyla silindi.");
+            } else {
+                alert("Silme işlemi başarısız oldu. Yetkiniz olmayabilir.");
+            }
+        } catch (error) {
+            console.error("Hata:", error);
+            alert("Bir hata oluştu.");
+        }
+    }
+</script>
+{% endblock %}

@@ -1,0 +1,232 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+{% if user and user.is_restaurant %}
+<div class="container mt-5">
+    <div class="p-5 mb-4 bg-light rounded-3 shadow-sm border">
+        <div class="container-fluid py-3">
+            <h1 class="display-5 fw-bold text-dark">Hoş Geldiniz, {{ user.username }} 👋</h1>
+            <p class="col-md-8 fs-4 text-muted">İşletme yönetim panelinizdesiniz. Buradan siparişleri yönetebilir, yeni ürünler ekleyebilir ve satış analizlerinizi inceleyebilirsiniz.</p>
+            
+            <hr class="my-4">
+
+            <div class="row g-4 mt-2">
+                <div class="col-md-4">
+                    <div class="card h-100 border-0 shadow-sm hover-card">
+                        <div class="card-body text-center p-4">
+                            <div class="bg-primary text-white rounded-circle d-inline-flex align-items-center justify-content-center mb-3" style="width: 64px; height: 64px;">
+                                <i class="bi bi-list-check fs-2"></i>
+                            </div>
+                            <h4 class="card-title fw-bold">Siparişleri Yönet</h4>
+                            <p class="card-text text-muted">Gelen siparişleri onayla, hazırla ve kuryeye teslim et.</p>
+                            <a href="/orders" class="btn btn-primary w-100 stretched-link">Siparişlere Git</a>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-md-4">
+                    <div class="card h-100 border-0 shadow-sm hover-card">
+                        <div class="card-body text-center p-4">
+                            <div class="bg-success text-white rounded-circle d-inline-flex align-items-center justify-content-center mb-3" style="width: 64px; height: 64px;">
+                                <i class="bi bi-plus-lg fs-2"></i>
+                            </div>
+                            <h4 class="card-title fw-bold">Ürün Ekle</h4>
+                            <p class="card-text text-muted">Menünüze yeni lezzetler ekleyin veya fiyatları güncelleyin.</p>
+                            <a href="/add-item" class="btn btn-success w-100 stretched-link">Ürün Ekle</a>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-md-4">
+                    <div class="card h-100 border-0 shadow-sm hover-card">
+                        <div class="card-body text-center p-4">
+                            <div class="bg-warning text-dark rounded-circle d-inline-flex align-items-center justify-content-center mb-3" style="width: 64px; height: 64px;">
+                                <i class="bi bi-bar-chart-fill fs-2"></i>
+                            </div>
+                            <h4 class="card-title fw-bold">Analizler</h4>
+                            <p class="card-text text-muted">En çok satan ürünleri ve ciro raporlarını SQL ile analiz et.</p>
+                            <a href="/restaurant/analytics" class="btn btn-warning w-100 stretched-link">Raporları Gör</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% else %}
+<div class="px-4 py-5 my-5 text-center bg-dark text-white rounded-3 shadow mb-5" 
+     style="background: linear-gradient(rgba(0,0,0,0.6), rgba(0,0,0,0.6)), url('https://images.unsplash.com/photo-1504674900247-0877df9cc836?ixlib=rb-1.2.1&auto=format&fit=crop&w=1950&q=80'); background-size: cover; background-position: center;">
+    <h1 class="display-4 fw-bold">Fırsatı Değerlendir, Karnını Doyur!</h1>
+    <p class="lead mb-4">Restoranların gün sonu kalan taze yemeklerini indirimle al. Hem cebini koru hem israfı önle.</p>
+    <div class="d-grid gap-2 d-sm-flex justify-content-sm-center">
+        {% if not user %}
+        <a href="/register" class="btn btn-primary btn-lg px-4 gap-3">Hemen Üye Ol</a>
+        <a href="/login" class="btn btn-outline-light btn-lg px-4">Giriş Yap</a>
+        {% endif %}
+    </div>
+</div>
+
+<div class="container">
+    <h2 class="mb-4 fw-bold border-bottom pb-2"><i class="bi bi-tags-fill text-primary"></i> Fırsat İlanları</h2>
+    <div id="konum-bilgisi" class="mb-3 text-center"></div>
+
+<div class="row row-cols-1 row-cols-md-3 g-4" id="ilan-listesi">
+    <div class="row row-cols-1 row-cols-md-3 g-4" id="ilan-listesi">
+        <div class="text-center w-100 py-5">
+            <div class="spinner-border text-primary" role="status">
+                <span class="visually-hidden">Yükleniyor...</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Sayfa Yüklendiğinde Otomatik Çalışır
+    window.onload = function() {
+        // Tarayıcı konum desteği var mı?
+        if (navigator.geolocation) {
+            // Konumu almaya çalış, başarılı olursa 'konumlaGetir', olmazsa 'normalGetir' çalışsın
+            navigator.geolocation.getCurrentPosition(konumlaGetir, normalGetir);
+        } else {
+            // Tarayıcı eski, normal getir
+            normalGetir();
+        }
+    };
+
+    // 1. SENARYO: Konum İzni Verildi
+    function konumlaGetir(position) {
+        const lat = position.coords.latitude;
+        const lon = position.coords.longitude;
+        // Backend'e koordinatları gönderiyoruz
+        ilanlariGetir(`/api/ilanlar?lat=${lat}&lon=${lon}`);
+        
+        // Kullanıcıya bilgi verelim (Opsiyonel - Havalı durur)
+        const uyariDiv = document.getElementById('konum-bilgisi');
+        if(uyariDiv) {
+            uyariDiv.innerHTML = `<div class="alert alert-info py-2 shadow-sm"><i class="bi bi-geo-alt-fill"></i> Konumunuza göre en yakın restoranlar sıralandı.</div>`;
+        }
+    }
+
+    // 2. SENARYO: Konum İzni Verilmedi veya Hata Oldu
+    function normalGetir(error) {
+        console.log("Konum alınamadı, normal liste getiriliyor.");
+        ilanlariGetir('/api/ilanlar');
+    }
+
+    // --- ANA İLAN ÇEKME FONKSİYONU ---
+    async function ilanlariGetir(apiUrl) {
+        try {
+            const response = await fetch(apiUrl);
+            const ilanlar = await response.json();
+            const liste = document.getElementById('ilan-listesi');
+            
+            liste.innerHTML = '';
+
+            if (ilanlar.length === 0) {
+                liste.innerHTML = '<div class="alert alert-warning w-100 text-center">Şu an aktif yemek ilanı bulunmamaktadır.</div>';
+                return;
+            }
+
+            ilanlar.forEach(ilan => {
+                // İndirim Hesaplama
+                let indirimOrani = 0;
+                if (ilan.eski_fiyat > 0) {
+                    indirimOrani = Math.round(((ilan.eski_fiyat - ilan.yeni_fiyat) / ilan.eski_fiyat) * 100);
+                }
+
+                let stokSayisi = ilan.current_quantity || "Sınırlı";
+                let resimUrl = ilan.resim_url || 'https://placehold.co/600x400?text=Resim+Yok';
+
+                // Mesafe Rozeti (Eğer mesafe hesaplanmışsa göster)
+                let mesafeRozeti = '';
+                if (ilan.mesafe_skoru !== undefined) {
+                    // Mesafe skoru çok küçük bir float sayı döner (0.0001 gibi). 
+                    // Göstermelik "En Yakın" etiketi basabiliriz.
+                    mesafeRozeti = `<span class="badge bg-success ms-1"><i class="bi bi-geo-fill"></i> Yakın</span>`;
+                }
+
+                const html = `
+                <div class="col arama-hedefi">
+                    <div class="card h-100 shadow-sm border-0 ilan-karti">
+                        <div class="position-relative">
+                            <img src="${resimUrl}" class="card-img-top" style="height: 200px; object-fit: cover;" onerror="this.src='https://placehold.co/600x400?text=Gorsel+Hata'">
+                            <span class="position-absolute top-0 end-0 badge bg-danger m-2 p-2 shadow">
+                                <i class="bi bi-graph-down-arrow"></i> %${indirimOrani} İndirim
+                            </span>
+                            <div class="position-absolute bottom-0 start-0 bg-dark text-white px-3 py-1 m-2 rounded opacity-75">
+                                <small class="restoran-adi"><i class="bi bi-shop"></i> ${ilan.restoran_adi} ${mesafeRozeti}</small>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <h5 class="card-title fw-bold mb-0 yemek-adi">${ilan.yemek_adi}</h5>
+                            <div class="d-flex align-items-baseline mb-3 mt-2">
+                                <span class="fs-4 fw-bold text-success me-2">${ilan.yeni_fiyat} ₺</span>
+                                <span class="text-muted text-decoration-line-through small">${ilan.eski_fiyat} ₺</span>
+                            </div>
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span class="text-muted small"><i class="bi bi-box-seam"></i> Stok: <strong>${stokSayisi}</strong></span>
+                                <button onclick="sepeteEkle(${ilan.id})" class="btn btn-outline-primary btn-sm rounded-pill px-3">
+                                    <i class="bi bi-basket"></i> Ekle
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                `;
+                liste.innerHTML += html;
+            });
+        } catch (error) {
+            console.error("Hata:", error);
+        }
+    }
+
+    // Sepete Ekleme Fonksiyonu (Aynı Kalıyor)
+    async function sepeteEkle(id) {
+        const res = await fetch(`/api/sepet/ekle/${id}`, { method: 'POST' });
+        if(res.ok) {
+            Swal.fire({
+                title: 'Sepete Eklendi!',
+                text: 'Ürün sepete eklendi.',
+                icon: 'success',
+                timer: 1500,
+                showConfirmButton: false,
+                toast: true,
+                position: 'top-end'
+            }).then(() => location.reload());
+        } else {
+            Swal.fire({
+                title: 'Giriş Yapmalısınız',
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonText: 'Giriş Yap'
+            }).then((result) => {
+                if (result.isConfirmed) window.location.href = "/login";
+            });
+        }
+    }
+
+    // Arama Fonksiyonu (Aynı Kalıyor)
+    const searchInput = document.getElementById('searchInput');
+    if (searchInput) {
+        searchInput.addEventListener('keyup', function() {
+            const filter = this.value.toLowerCase();
+            document.querySelectorAll('.arama-hedefi').forEach(card => {
+                const title = card.querySelector('.yemek-adi').innerText.toLowerCase();
+                const restaurant = card.querySelector('.restoran-adi').innerText.toLowerCase();
+                card.style.display = (title.includes(filter) || restaurant.includes(filter)) ? "" : "none";
+            });
+        });
+    }
+</script>
+{% endif %}
+
+<style>
+    .hover-card { transition: transform 0.2s; }
+    .hover-card:hover { transform: translateY(-5px); }
+</style>
+
+{% endblock %}

@@ -1,0 +1,181 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row mb-4">
+        <div class="col-md-12">
+            <div class="card bg-success text-white shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h5 class="card-title fw-bold">
+                                <i class="bi bi-wallet2"></i> 
+                                {% if data.selected_period == 'daily' %} Bugünün Cirosu
+                                {% elif data.selected_period == 'monthly' %} Bu Ayın Cirosu
+                                {% elif data.selected_period == 'yearly' %} Bu Yılın Cirosu
+                                {% else %} Toplam Ciro (Tümü) {% endif %}
+                            </h5>
+                            <p class="card-text small opacity-75">
+                                {% if data.selected_period == 'daily' %} Sadece bugün yapılan satışlar hesaplanıyor.
+                                {% elif data.selected_period == 'monthly' %} İçinde bulunduğumuz ayın toplamı.
+                                {% elif data.selected_period == 'yearly' %} İçinde bulunduğumuz yılın toplamı.
+                                {% else %} İşletmenin açılışından bugüne kadar olan toplam kazanç. {% endif %}
+                            </p>
+                        </div>
+                        <h1 class="fw-bold display-4">{{ data.toplam_ciro }} ₺</h1>
+                    </div>
+
+                    <div class="mt-3 pt-3 border-top border-white border-opacity-25 d-flex gap-2">
+                        <a href="/restaurant/analytics?period=all" 
+                           class="btn btn-sm {% if data.selected_period == 'all' %}btn-light text-success fw-bold{% else %}btn-outline-light{% endif %}">
+                           Tümü
+                        </a>
+                        <a href="/restaurant/analytics?period=yearly" 
+                           class="btn btn-sm {% if data.selected_period == 'yearly' %}btn-light text-success fw-bold{% else %}btn-outline-light{% endif %}">
+                           Yıllık
+                        </a>
+                        <a href="/restaurant/analytics?period=monthly" 
+                           class="btn btn-sm {% if data.selected_period == 'monthly' %}btn-light text-success fw-bold{% else %}btn-outline-light{% endif %}">
+                           Aylık
+                        </a>
+                        <a href="/restaurant/analytics?period=daily" 
+                           class="btn btn-sm {% if data.selected_period == 'daily' %}btn-light text-success fw-bold{% else %}btn-outline-light{% endif %}">
+                           Günlük
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-6 mb-4">
+            <div class="card shadow border-0 h-100">
+                <div class="card-header bg-white fw-bold py-3">
+                    <i class="bi bi-trophy text-warning"></i> En Çok Satan 5 Ürün
+                </div>
+                <div class="card-body p-0">
+                    <table class="table table-striped mb-0">
+                        <thead>
+                            <tr>
+                                <th>Ürün Adı</th>
+                                <th>Adet</th>
+                                <th>Kazanç</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for row in data.top_products %}
+                            <tr>
+                                <td>{{ row.yemek_adi }}</td>
+                                <td class="fw-bold">{{ row.toplam_satis }}</td>
+                                <td>{{ row.ciro }} ₺</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6 mb-4">
+            <div class="card shadow border-0 h-100">
+                <div class="card-header bg-white fw-bold py-3">
+                    <i class="bi bi-pie-chart text-primary"></i> Sipariş Durumları
+                </div>
+                <div class="card-body p-0">
+                    <ul class="list-group list-group-flush">
+                        {% for row in data.durum_dagilimi %}
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            {{ row.durum }}
+                            <span class="badge bg-primary rounded-pill">{{ row.sayi }}</span>
+                        </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-12">
+            <div class="card shadow border-0">
+                <div class="card-header bg-white fw-bold py-3">
+                    <i class="bi bi-people-fill text-info"></i> En Sadık Müşteriler
+                </div>
+                <div class="card-body p-0">
+                    <table class="table table-hover mb-0">
+                        <thead>
+                            <tr>
+                                <th>Müşteri Adı</th>
+                                <th>E-Posta</th>
+                                <th>Satın Aldığı Ürün Sayısı</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for row in data.loyal_customers %}
+                            <tr>
+                                <td>{{ row.username }}</td>
+                                <td>{{ row.email }}</td>
+                                <td class="fw-bold text-center">{{ row.urun_sayisi }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="row mt-5 mb-5">
+        <div class="col-md-12">
+            <div class="card shadow border-0">
+                <div class="card-header bg-dark text-white fw-bold py-3 d-flex justify-content-between align-items-center">
+                    <span><i class="bi bi-terminal-fill text-success me-2"></i> Sistem Log Kayıtları (Audit Trail)</span>
+                    <span class="badge bg-secondary">Son 10 İşlem</span>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0" style="font-size: 0.9rem;">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Tarih</th>
+                                    <th>Kullanıcı</th>
+                                    <th>İşlem Türü</th>
+                                    <th>Açıklama</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% if data.logs %}
+                                    {% for log in data.logs %}
+                                    <tr>
+                                        <td class="text-muted">{{ log.tarih.strftime('%d.%m.%Y %H:%M') }}</td>
+                                        <td class="fw-bold">{{ log.username }}</td>
+                                        <td>
+                                            {% if log.islem_turu == 'GIRIS' %}
+                                                <span class="badge bg-info text-dark">GİRİŞ</span>
+                                            {% elif log.islem_turu == 'SIPARIS' %}
+                                                <span class="badge bg-success">SİPARİŞ</span>
+                                            {% elif log.islem_turu == 'URUN_EKLEME' %}
+                                                <span class="badge bg-warning text-dark">ÜRÜN</span>
+                                            {% else %}
+                                                <span class="badge bg-secondary">{{ log.islem_turu }}</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>{{ log.aciklama }}</td>
+                                    </tr>
+                                    {% endfor %}
+                                {% else %}
+                                    <tr>
+                                        <td colspan="4" class="text-center py-4 text-muted">
+                                            <i class="bi bi-hdd-rack fs-4 d-block mb-2"></i>
+                                            Henüz kaydedilmiş bir işlem yok.
+                                        </td>
+                                    </tr>
+                                {% endif %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}
